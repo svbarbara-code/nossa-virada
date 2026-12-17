@@ -7,13 +7,146 @@ function set(k,v){try{localStorage.setItem('romas27:'+k,v)}catch{}}
 const invite=location.hash.slice(1);
 const link=location.origin+location.pathname+'#'+invite;
 const slot=invite.slice(0,10);
-const names=['Início','Presença','Ceia','Tarefas','Roteiro'];
-const paths=['M3 10l9-7 9 7v11h-7v-7h-4v7H3Z','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 6 0 0 1 16 0v2','M2 3v5q0 4 4 4t4-4V3M6 3v18M20 21V3q-6 2-5 10h5','M5 3h14v18H5zM8 11l3 3 5-6','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2'];
-const items=['Pernil','Farofa','Entrada de Catupiry','Batata gratinada','Surpresa de uva','Cheesecake','Torta ou bolo','Coca Zero','Coca Zero','Coca Zero','Mate','Água com gás','Espumante','Espumante','Complementos do Fitzgerald','Gelo','Gin para o Fitzgerald','Água sem gás','Suco','Arroz branco','Salada de grão-de-bico','Romã','Arroz japonês','Nori e shoyu','Frango cozido e tofu','Pepino, manga e cenoura'];
-const categories={0:'Salgados',4:'Sobremesas',7:'Bebidas e gelo',17:'Para completar a mesa',22:'Se for poke ou temaki'};
-const tasks=['Conferir os convites que faltam','Encerrar a votação e avisar o grupo','Confirmar adultos e crianças','Ver endereço, portaria e horários com a anfitriã','Combinar as porções e o que as crianças comem','Contar os brindes com e sem álcool','Acertar encomendas e custos com o grupo','Conferir filtro, geladeira e forno','Separar pratos, taças, copos e talheres','Levar guardanapos, abridor e faca','Montar a playlist','Separar papel e lápis para as crianças','Levar fita e bomba para os balões','Montar o cantinho das fotos em dupla','Tirar a foto da turma','Organizar o brinde e a simpatia da romã','Dividir as sobras e deixar o salão em ordem'];
-const days={0:'20/12',2:'22/12',4:'23/12',7:'29/12',10:'30/12',13:'31/12'};
-const times=[['19h','Montagem em dupla','Encher os balões e pendurar a cortina no cantinho das fotos.'],['20h','Chegada e petiscos','Servir a entrada e convidar as crianças a desenhar desejos para 2027.'],['21h30','Hora da ceia','Se for pernil, combinar a vez de cada prato no forno. Se for poke, deixar os molhos à parte.'],['23h','Sobremesas e foto da turma','Cada uma escreve um desejo para o ano que vem. Quem quiser lê o seu em voz alta.'],['23h50','Taças na mão','Preparar os brindes com e sem álcool.'],['00h','Feliz 2027!','Abraços e uma chance pra romã.'],['Na saída','Todo mundo ajuda','Dividir as sobras, tirar o lixo e devolver o salão no horário combinado.']];
+const names=['Início','Presença','Ceia','Tarefas','Simpatias'];
+const icons=['metal-0.png','metal-1.png','metal-2.png','metal-3.png','metal-4.png'];
+function navIcon(index){
+ return `<img class="navIcon" alt="" width="32" height="32" src="${icons[index]}">`;
+}
+const items=['Pernil','Farofa','Entrada de Catupiry','Batata gratinada','Surpresa de uva','Cheesecake','Torta ou bolo','Coca Zero','Coca Zero','Coca Zero','Mate','Água com gás','Espumante','Espumante','Complementos do Fitzgerald','Gelo','Gin para o Fitzgerald'];
+// Keep the original IDs so rearranging the sections never reassigns a contribution.
+const sections={
+ s:['Salgados',[0,1,2,3]],
+ d:['Sobremesas',[4,5,6]],
+ a:['Bebidas alcoólicas',[12,13,16,14]],
+ n:['Bebidas sem álcool',[7,8,9,10,11]],
+ m:['Gelo e complementos',[15]],
+ p:['Itens para simpatias',[]],
+ o:['Outros itens',[]]
+};
+const categoryLabels=Object.fromEntries(Object.entries(sections).map(([code,[title]])=>[code,title]));
+// The deployed service stores one item label, so preserve the category as a short prefix.
+function extraItem(value=''){
+ const code=value[0];
+ return value[1]==='|'&&Object.hasOwn(sections,code)?{code,label:value.slice(2)}:{code:'o',label:value};
+}
+// Suggestions use the same versioned custom records, with a prefix outside the Ceia categories.
+const unclaimed='Falta quem leva';
+const isIdea=v=>v.item?.startsWith('z|');
+// Keep the full suggestion ID in the note, leaving 38 characters for the quantity.
+// Ordinary supplies have no prefix and keep their original 65-character note.
+const ideaTag=id=>'@'+id+'|';
+function supplyInfo(v){
+ const note=v.note||'';
+ const match=v.item?.startsWith('p|')&&/^@(c[0-9a-f]{24})\|/.exec(note);
+ return match?{parent:match[1],quantity:note.slice(match[0].length)}:{parent:'',quantity:note};
+}
+function linkedTo(id){
+ return choose('c').filter(([,v])=>supplyInfo(v).parent===id);
+}
+function supplyRow([id,v]){
+ const {parent,quantity}=supplyInfo(v);
+ const title=parent&&rows[parent]?.item?.slice(2);
+ return row(id,extraItem(v.item).label,[quantity,title].filter(Boolean).join(' · '),v.name);
+}
+function needsEditor(id){
+ const existing=linkedTo(id);
+ const list=$('#needs');
+ function add(key='c'+uid(),value={}){
+  const part=document.createElement('div');
+  part.className='need';
+  part.dataset.key=key;
+  const owner=value.name&&value.name!==unclaimed?value.name:'';
+  part.innerHTML='<label>Item<input class="needName" maxlength="48" placeholder="Ex. uvas" value="'+esc(extraItem(value.item).label)+'"></label>'+
+   '<label>Quantidade<input class="needQty" maxlength="38" placeholder="Opcional" value="'+esc(supplyInfo(value).quantity)+'"></label>'+
+   '<button type="button" aria-label="Remover item">×</button>'+
+   (owner?'<small>Quem leva: '+esc(owner)+'</small>':'');
+  const name=part.querySelector('input');
+  part.querySelector('button').onclick=()=>{
+   if(owner&&!confirm('Remover da Ceia o item que '+owner+' vai levar?'))return;
+   part.remove();
+   $('#addNeed').focus();
+  };
+  list.append(part);
+  return name;
+ }
+ for(const [key,v] of existing)add(key,v);
+ if(!existing.length)add();
+ $('#addNeed').onclick=()=>add().focus();
+}
+function readNeeds(id,clear){
+ const previous=new Map(linkedTo(id)),changes=[],seen=new Set();
+ if(!clear)for(const part of document.querySelectorAll('#needs .need')){
+  const key=part.dataset.key,old=previous.get(key);
+  const name=part.querySelector('.needName'),label=name.value.trim();
+  const quantity=part.querySelector('.needQty').value.trim();
+  if(!label&&!quantity&&!old)continue;
+  const normalized=label.normalize('NFC').replace(/\s+/g,' ').toLocaleLowerCase('pt-BR');
+  if(!label||seen.has(normalized)){
+   $('#err').textContent=label?'Esse item já está na sugestão. Ajuste a quantidade.':'Digite o nome do item ou remova a linha.';
+   name.focus();
+   return null;
+  }
+  seen.add(normalized);
+  previous.delete(key);
+  const item='p|'+label,note=ideaTag(id)+quantity;
+  if(old?.item!==item||old?.note!==note)changes.push({id:key,v:old?.v||0,item,note,name:old?.name||unclaimed,clear:false});
+ }
+ for(const [key,v] of previous)changes.push({id:key,v:v.v,clear:true});
+ return changes;
+}
+function supplies(){
+ const list=choose('c').filter(([,v])=>extraItem(v.item).code==='p');
+ return section(sections.p[0])+
+  (list.length?list.map(supplyRow).join(''):
+   '<p class="supplyHint">Ainda não há itens na lista. Adicione só o que a turma combinar de levar.</p>')+
+  '<button class="link addSupply" data-edit="c" data-mode="supply">+ Adicionar item para simpatia</button>';
+}
+function simpatias(){
+ const ideas=choose('c').filter(([,v])=>isIdea(v));
+ return '<h2>Simpatias <em>da virada</em></h2>'+
+  '<p>Qual vai ser a nossa simpatia este ano?</p>'+
+  '<button class="primary" data-edit="c" data-mode="idea">+ Sugerir uma simpatia</button>'+
+  (ideas.length?section('Sugestões da turma')+ideas.map(([id,v])=>row(id,v.item.slice(2),v.note,v.name)).join(''):'')+
+  section('Ideias que surgiram no grupo')+
+  '<article class="ritual"><img alt="" src="uvas.png"><div><h4>As 12 uvas</h4><p>À meia-noite, coma uma uva para cada mês do ano e faça um pedido a cada uma. Debaixo da mesa, se quiser!</p></div></article>'+
+  '<article class="ritual"><img alt="" src="notas.png"><div><h4>Dinheiro no sapato</h4><p>Para chamar a prosperidade, coloque uma nota em cada sapato antes da virada.</p></div></article>'+
+  supplies();
+}
+function contributions(){
+ const extra=choose('c').filter(([,v])=>!isIdea(v)).map(([id,v])=>({id,...v,...extraItem(v.item)}));
+ return Object.entries(sections).map(([code,[title,indices]])=>{
+  if(code==='p')return supplies();
+  const group=indices.map(i=>{
+   const id='i'+i,v=rows[id]||{};
+   const desc=[i===14?'Xarope, limão siciliano e Angostura':'',v.note].filter(Boolean).join(' · ');
+   return row(id,items[i],desc,v.name||'Falta quem leva');
+  });
+  for(const entry of extra)if(entry.code===code)group.push(row(entry.id,entry.label,entry.note,entry.name));
+  return group.length?section(title)+group.join(''):'';
+ }).join('');
+}
+const tasks={5:'Conferir se o espumante e os ingredientes do Fitzgerald vão dar para todos',13:'Ajudar a montar os balões e a cortina'};
+
+// t0–t16 belong to the original plan. Keep t5 and t13 unchanged.
+function taskList(){
+ const list=Object.entries(tasks).map(([num,title])=>({id:'t'+num,title,...rows['t'+num]}));
+ for(const [id,value] of Object.entries(rows)){
+  if(!/^t[0-9]{2}$/.test(id)||Number(id.slice(1))<17||!value.note)continue;
+  const [title,note='']=value.note.split('\n');
+  list.push({...value,id,title,note});
+ }
+ return list;
+}
+function nextTask(){
+ for(let i=17;i<=99;i++)if(!rows['t'+i]?.note)return 't'+i;
+}
+function taskPage(){
+ const all=taskList(),done=all.filter(t=>t.done).length;
+ return '<h2>Quem <em>ajuda?</em></h2><p>Adicione uma tarefa ou toque em uma da lista para assumir ou marcar como concluída.</p>'+
+  mainBtn('t','+ Adicionar tarefa')+
+  section(done+' de '+all.length+' tarefas concluídas')+
+  all.map(t=>row(t.id,(t.done?'✓ ':'')+t.title,t.note,t.name||(t.done?'Concluída':'Eu ajudo'))).join('');
+}
 let seq=0,rows={},page=0,ready=false,busy=false,writing=false,editing=null,timer;
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
 function toast(msg){clearTimeout(timer);$('#toast').textContent=msg;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,3400)}
@@ -24,31 +157,29 @@ const mainBtn=(id,label)=>'<button class="primary" data-edit="'+id+'">'+label+'<
 function render(){
  document.body.dataset.page=page;
  nav.hidden=false;$('#share').hidden=false;
- nav.innerHTML=names.map((n,i)=>'<button data-tab="'+i+'" aria-current="'+(i===page)+'"><svg viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>'+n+'</button>').join('');
- const guests=choose('g'),going=guests.filter(([,v])=>v.answer==='sim'),votes=guests.filter(([,v])=>v.answer!=='nao'&&v.vote),sum=k=>going.reduce((a,[,v])=>a+v[k],0);
+ if(!nav.childElementCount)nav.innerHTML=names.map((n,i)=>'<button data-tab="'+i+'" aria-current="'+(i===page)+'">'+navIcon(i)+n+'</button>').join('');
+ Array.from(nav.children).forEach((el,i)=>el.setAttribute('aria-current',String(i===page)));
+ const guests=choose('g'),going=guests.filter(([,v])=>v.answer==='sim'),sum=k=>going.reduce((a,[,v])=>a+v[k],0);
  const mine=get(slot),me=rows[mine]?.name?rows[mine]:null;
- let button=mainBtn(me?mine:'g',me?'Editar minha resposta':'Responder e votar');
- let stats='<div class="stats"><div><b>'+sum('adults')+'</b>Adultos</div><div><b>'+sum('kids')+'</b>Crianças</div><div><b>'+votes.length+'</b>Votos</div></div>';
- let poll=section('Votação da ceia · até 20/12')+'<div class="poll">'+[['pernil','Ceia com pernil'],['poke','Poke e temaki'],['ambos','Tanto faz']].map(([k,label])=>{
- let v=votes.filter(([,g])=>g.vote===k).length;return '<div class="pair"><span>'+label+'</span><b>'+v+'</b></div><div class="bar"><div style="width:'+100*v/(votes.length||1)+'%"></div></div>'}).join('')+'</div>';
+ let button=mainBtn(me?mine:'g',me?'Editar minha resposta':'Confirmar presença');
+ let stats='<div class="stats"><div><b>'+sum('adults')+'</b>Adultos</div><div><b>'+sum('kids')+'</b>Crianças</div><div><b>'+(sum('adults')+sum('kids'))+'</b>Confirmados</div></div>';
  const info=rows.info?.note;
  const notice=info?'<div class="callout">'+esc(info)+'</div>':'';
  let html='';
- if(page===0)html='<h2>Vamos virar o ano <em>juntas?</em></h2><p>O salão do prédio já está reservado. Crianças, amigos e agregados são bem-vindos! Cada uma leva uma coisa.</p>'+notice+button+'<small>Vote até 20/12 e confirme seu grupo até 22/12.</small>'+stats+poll+'<button class="row" data-tab="2">Escolher o que levar <i>Ceia ›</i></button><button class="row" data-tab="3">Dar uma mão na festa <i>Tarefas ›</i></button><button class="row" data-tab="4">Ver os horários sugeridos <i>Roteiro ›</i></button>';
- if(page===1)html='<h2>Quem <em>vem?</em></h2><p>Uma resposta e um voto por grupo. Se seu nome já está aqui, toque nele para atualizar.</p>'+button+stats+section('Respostas')+(guests.map(([k,v])=>row(k,v.name,v.answer==='nao'?'':v.adults+' adulto(s) · '+v.kids+' criança(s)',{sim:'Vai',nao:'Não vai',talvez:'Talvez'}[v.answer])).join('')||'<p>Ainda não recebemos respostas.</p>')+poll;
- if(page===2)html='<h2>Quem leva <em>o quê?</em></h2><p>A lista começou no grupo em 17/12. Toque num item para levar ou ajustar a quantidade. Vamos esperar a votação antes de comprar.</p>'+mainBtn('c','+ Adicionar outro item')+items.map((label,i)=>{
- const id='i'+i,v=rows[id]||{};return(categories[i]?section(categories[i]):'')+row(id,label,[i===14?'Xarope, limão siciliano e Angostura':'',v.note].filter(Boolean).join(' · '),v.name||'Eu levo')}).join('')+(choose('c').length?section('Mais itens da turma')+choose('c').map(([k,v])=>row(k,v.item,v.note,v.name)).join(''):'');
- if(page===3)html='<h2>Quem <em>ajuda?</em></h2><p>O salão está reservado e a decoração já foi comprada. Os prazos abaixo são sugestões.</p><p><b>'+tasks.filter((_,i)=>rows['t'+i]?.done).length+' de '+tasks.length+' tarefas concluídas</b></p>'+tasks.map((v,i)=>{let id='t'+i,a=rows[id]||{};return (days[i]?section(days[i]):'')+row(id,(a.done?'✓ ':'')+v,a.note,a.name||'Eu ajudo')}).join('');
- if(page===4)html='<div class="eyebrow">31 de dezembro · quinta-feira</div><h2>A noite <em>do dia 31</em></h2>'+ (notice||'<p>Horários sugeridos. Falta confirmar o acesso ao salão e o horário de saída.</p>')+'<button class="link" data-edit="info">Atualizar aviso da organização ›</button>'+times.map(([h,t,d])=>'<div class="row time"><strong>'+h+'</strong><span><b>'+t+'</b><small>'+d+'</small></span></div>').join('')+'<p class="callout">Cada uma leva o utensílio de servir do seu prato. Combinem as entregas com a anfitriã no privado.</p>';
- view.innerHTML=html+'<p class="hint">Quem tem o convite pode ver e editar a lista. Use só o primeiro nome. Envie endereços e restrições alimentares no privado.</p><button class="link" id="refresh">Atualizar lista ⟳</button>';
+ if(page===0)html='<h2>Vamos virar o ano <em>juntas?</em></h2><p>O salão do prédio já está reservado. Crianças, amigos e agregados são bem-vindos! Cada uma leva uma coisa.</p>'+notice+button+stats+'<button class="row" data-tab="2">Escolher o que levar <i>Ceia ›</i></button><button class="row" data-tab="3">Dar uma mão na festa <i>Tarefas ›</i></button>';
+ if(page===1)html='<h2>Quem <em>vem?</em></h2><p>Inclua quem vai com você. Se seu nome já estiver na lista, toque nele para atualizar a resposta.</p>'+button+stats+section('Respostas')+(guests.map(([k,v])=>row(k,v.name,v.answer==='nao'?'':v.adults+' adulto(s) · '+v.kids+' criança(s)',{sim:'Vai',nao:'Não vai',talvez:'Talvez'}[v.answer])).join('')||'<p>Ainda não recebemos respostas.</p>');
+ if(page===2)html='<h2>Quem leva <em>o quê?</em></h2><p>Toque em um item para informar quem leva ou ajustar a quantidade.</p>'+mainBtn('c','+ Adicionar outro item')+contributions();
+ if(page===3)html=taskPage();
+ if(page===4)html=simpatias();
+ view.innerHTML=html+'<p class="hint">Quem tem o convite pode ver e editar a lista. Use só o primeiro nome. Envie endereços e restrições alimentares no privado.</p>';
 }
 const input=(label,k,value,len=40,req=true)=>'<label>'+label+'<input name="'+k+'" maxlength="'+len+'" value="'+esc(value)+'" '+(req?'required':'')+'></label>';
 const select=(label,k,val,options)=>'<label>'+label+'<select name="'+k+'">'+Object.entries(options).map(([key,v])=>'<option value="'+key+'" '+(key===val?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
 function memberPicker(kind,current){
- const label=kind==='g'?'Seu nome':kind==='t'?'Quem vai ajudar?':'Quem leva?';
+ const label=kind==='idea'?'Quem sugere?':kind==='g'?'Seu nome':kind==='t'?'Quem vai ajudar?':'Quem leva?';
  const roster=new Map();
  const remember=name=>{
-  if(typeof name!=='string'||!name.trim())return;
+  if(typeof name!=='string'||!name.trim()||name===unclaimed)return;
   const key=name.trim().normalize('NFC').toLocaleLowerCase('pt-BR');
   if(!roster.has(key))roster.set(key,name.trim());
  };
@@ -57,7 +188,9 @@ function memberPicker(kind,current){
  remember(current);
  const list=[...roster.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const choices=list.map(n=>'<option value="'+esc(n)+'"'+(n.localeCompare(current,'pt-BR',{sensitivity:'accent'})===0?' selected':'')+'>'+esc(n)+'</option>').join('');
- return '<label>'+label+'<select id="member" required><option value="">Escolha um nome</option>'+choices+'<option value=":other:">Outro nome…</option></select></label>'+
+ const unassigned=kind==='t';
+ const option=kind==='c'?'<option id="pending" value="'+unclaimed+'" '+(current===unclaimed?'selected':'')+'>'+unclaimed+'</option>':'';
+ return '<label>'+label+'<select id="member" '+(unassigned?'':'required')+'><option value="">'+(unassigned?'Em aberto':'Escolha um nome')+'</option>'+option+choices+'<option value=":other:">Outro nome…</option></select></label>'+
   '<label id="other" hidden>Digite o nome<input name="customName" autocomplete="off" maxlength="40" disabled required></label><small id="existing" hidden></small>';
 }
 function setupMemberPicker(kind,fresh){
@@ -79,47 +212,96 @@ function setupMemberPicker(kind,fresh){
  picker.onchange=sync;
  sync();
 }
-function edit(id){
- const v=rows[id]||{},kind=id[0],i=+id.slice(1),fresh=id.length===1;
- editing={id:fresh?kind+uid():id,v:v.v||0};
- const title=id==='info'?'Aviso para a turma':kind==='g'?'Presença e voto':kind==='c'?'Outro item':kind==='i'?items[i]:tasks[i];
- let body='<h2>'+title+'</h2>';
- if(id==='info')body+='<label>Combinados e horários<textarea rows="4" maxlength="110" name="note" placeholder="Deixe endereço e portaria no privado.">'+esc(v.note)+'</textarea></label>';
- else{
- if(kind==='c')body+=input('O que vai levar?','item',v.item,50);
- body+=memberPicker(kind,v.name||(kind!=='g'?rows[get(slot)]?.name:'')||'');
+function edit(id,mode){
+ const kind=id[0],fresh=id.length===1;
+ if(id==='t'){
+  id=nextTask();
+  if(!id){toast('A lista está cheia. Retire uma tarefa concluída para liberar espaço.');return}
+ }
+ const i=+id.slice(1),customTask=kind==='t'&&i>=17;
+ const v=(customTask?taskList().find(t=>t.id===id):rows[id])||{};
+ editing={id:fresh&&kind!=='t'?kind+uid():id,v:rows[id]?.v||0};
+ const idea=mode==='idea'||(kind==='c'&&isIdea(v));
+ const supply=mode==='supply'||(kind==='c'&&extraItem(v.item).code==='p');
+ const linked=supplyInfo(v);
+ const title=idea?(fresh?'Sugerir uma simpatia':'Editar sugestão'):supply?'Item para simpatia':kind==='g'?'Sua presença':kind==='c'?'Outro item':kind==='i'?items[i]:customTask?(fresh?'Nova tarefa':'Editar tarefa'):tasks[i];
+ let body='<h2>'+esc(title)+'</h2>';
+ if(customTask)body+=input('O que precisa ser feito?','taskTitle',v.title,110);
+ if(idea){
+  body+=input('Nome da simpatia','item',v.item?.slice(2),48);
+  body+='<label>Como fazer?<textarea rows="3" name="note" maxlength="65" required>'+esc(v.note)+'</textarea></label>';
+ }else if(kind==='c'){
+  const {code,label}=extraItem(v.item);
+  body+=input(supply?'Qual item?':'O que vai levar?','item',label,Math.max(48,label.length));
+  if(linked.parent)body+='<input type="hidden" name="category" value="p"><small>Simpatia · '+esc(rows[linked.parent]?.item?.slice(2)||'Sugestão da turma')+'</small>';
+  else body+=select('Categoria','category',supply?'p':fresh?'':code,{'':'Escolha uma categoria',...categoryLabels});
+ }
+ body+=memberPicker(idea?'idea':kind,v.name||(supply?unclaimed:'')||((kind==='c'||kind==='i')?rows[get(slot)]?.name:'')||'');
  if(kind==='g'){
- body+=select('Você vem?','answer',v.answer||'sim',{sim:'Vou!',talvez:'Talvez',nao:'Não vou'})+'<div id="extras"><div class="pair"><label>Adultos com você<input type="number" required min="1" max="30" name="adults" value="'+(v.adults??1)+'"></label><label>Crianças<input type="number" min="0" required max="30" name="kids" value="'+(v.kids??0)+'"></label></div><small>Inclua você no total de adultos.</small>'+select('Qual ceia você prefere?','vote',v.vote||'',{'':'Vou decidir depois',pernil:'Pernil com acompanhamentos',poke:'Poke e temaki',ambos:'Tanto faz'})+'</div>';
+ body+=select('Você vem?','answer',v.answer||'sim',{sim:'Vou!',talvez:'Talvez',nao:'Não vou'})+'<div id="extras"><div class="pair"><label>Adultos com você<input type="number" required min="1" max="30" name="adults" value="'+(v.adults??1)+'"></label><label>Crianças<input type="number" min="0" required max="30" name="kids" value="'+(v.kids??0)+'"></label></div><small>Inclua você no total de adultos.</small></div>';
+ }else if(idea){
+  body+='<fieldset class="needs"><legend>O que precisa?</legend>'+
+   '<small>Opcional. Os itens aparecem na Ceia para a turma escolher quem leva.</small>'+
+   '<div id="needs"></div><button type="button" class="link" id="addNeed">+ Adicionar outro item</button></fieldset>';
  }else{
- body+=input(kind==='t'?'Observação (opcional)':'Quantidade ou porções (opcional)','note',v.note,65,false);
+ body+=input(linked.parent?'Quantidade (opcional)':supply?'Quantidade ou observação (opcional)':kind==='t'?'Observação (opcional)':'Quantidade ou porções (opcional)','note',linked.quantity,linked.parent?38:65,false);
  if(kind==='t')body+='<label><input name="done" type="checkbox" '+(v.done?'checked':'')+'> Tarefa concluída</label>';
- }}
- $('#fields').innerHTML=body+'<small>Visível para quem tem o convite. Evite informações pessoais.</small>'+(v.name||v.note?'<button type="button" class="link" id="remove">Retirar da lista</button>':'');
+ }
+ const removeLabel=idea?'Excluir sugestão':customTask?'Excluir tarefa':kind==='t'?'Limpar atribuição e detalhes':'Retirar da lista';
+ $('#fields').innerHTML=body+'<small>Visível para quem tem o convite. Evite informações pessoais.</small>'+(v.name||v.note||v.title||v.done?'<button type="button" class="link" id="remove">'+removeLabel+'</button>':'');
  $('#err').textContent='';$('#save').textContent='Salvar';dlg.showModal();dlg.scrollTop=0;
  if(kind==='g'){const ans=form.elements.answer;ans.onchange=()=>{$('#extras').hidden=ans.value==='nao';for(const el of document.querySelectorAll('#extras input'))el.disabled=$('#extras').hidden};ans.onchange()}
- if(id!=='info')setupMemberPicker(kind,fresh);
+ setupMemberPicker(idea?'idea':kind,fresh);
+ if(kind==='c'&&!idea){
+  const category=form.elements.category;
+  category.onchange=()=>{
+   const pending=$('#pending');
+   pending.disabled=pending.hidden=category.value!=='p';
+   if(pending.disabled&&$('#member').value===unclaimed)$('#member').value='';
+  };
+  category.onchange();
+ }
+ if(idea){
+  needsEditor(editing.id);
+  const note=form.elements.note;
+  note.insertAdjacentHTML('afterend','<small id="length"></small>');
+  note.oninput=()=>$('#length').textContent=note.value.length+' de 65 caracteres';
+  note.oninput();
+ }
 }
 async function request(data={}){
- const res=await fetch(api,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify({key:invite,...data}),signal:AbortSignal.timeout(25000)});
+ const res=await fetch(api,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify({key:invite,...(data.id?.startsWith('g')?{vote:rows[data.id]?.vote||''}:{}),...data}),signal:AbortSignal.timeout(25000)});
  if(!res.ok)throw Error('network');return res.json()
 }
 function locked(msg){
  view.innerHTML='<h2>Abra o <em>convite</em></h2><p>'+msg+'</p><form id="entry"><label>Link do grupo<input autocomplete="off" placeholder="Cole aqui o link completo" required></label><button class="primary">Entrar na festa</button></form>';
  $('#entry').onsubmit=e=>{e.preventDefault();const code=$('#entry input').value.trim().split('#').pop();if(/^[\w-]{32}$/.test(code)){location.hash=code;location.reload()}else toast('Cole o link inteiro, incluindo o final.')};
 }
-async function load(manual=false){
+let retryPending=false,updatePending=false;
+function syncList(){
+ if(document.hidden||dlg.open||writing||busy){updatePending=true;return}
+ load();
+}
+async function load(){
  if(!/^[\w-]{32}$/.test(invite))return locked('Use o link completo enviado no grupo para ver a lista e participar.');
  if(busy||writing||dlg.open)return;
- const stamp=seq;busy=true;if(manual)$('#status').textContent='Atualizando…';
+ const stamp=seq;busy=true;updatePending=false;
  try{
- const data=await request();if(dlg.open||writing||stamp!==seq)return;
- if(data.error==='invite')return locked('Convite inválido. Peça o link atualizado no grupo.');
+ const data=await request();if(writing||stamp!==seq)return;
+ if(dlg.open){updatePending=true;return}
+ if(data.error==='invite'){ready=retryPending=false;nav.hidden=true;$('#share').hidden=true;$('#status').textContent='';return locked('Convite inválido. Peça o link atualizado no grupo.')}
  if(!data.rows)throw Error();
- $('#status').textContent='';
+ retryPending=false;$('#status').textContent='';
  if(!ready||JSON.stringify(rows)!==JSON.stringify(data.rows)){rows=data.rows;ready=true;render()}
- if(manual)toast('Lista atualizada');
- }catch{if(!ready)view.innerHTML='<h2>Sem conexão</h2><button class="outline" id="refresh">Tentar de novo</button>';$('#status').textContent='Não foi possível sincronizar. Tente novamente.'}
- finally{busy=false}
+ }catch{
+ if(stamp!==seq||writing)return;
+ retryPending=true;
+ if(!ready)view.innerHTML='<h2>Sem conexão</h2>';
+ $('#status').innerHTML='Vamos tentar atualizar a lista novamente. <button class="link" id="refresh">Tentar de novo</button>';
+ }finally{
+ busy=false;
+ if(updatePending&&!writing&&!dlg.open&&!document.hidden)syncList();
+ }
 }
 async function save(clear=false){
  if(writing)return;
@@ -128,20 +310,59 @@ async function save(clear=false){
  const picker=$('#member');
  if(picker)f.name=picker.value===':other:'?f.customName:picker.value;
  delete f.customName;
- if(!clear&&['name','item'].some(k=>k in f&&!f[k].trim())){$('#err').textContent='Preencha os campos antes de salvar.';return}
+ if(!clear&&'category' in f&&!f.category){$('#err').textContent='Escolha uma categoria.';return}
+ const isTask=editing.id.startsWith('t');
+ if(!clear&&isTask&&picker.value===':other:'&&!f.name.trim()){$('#err').textContent='Digite um nome ou escolha Em aberto.';return}
+ if(!clear&&(isTask?['taskTitle']:['name','item']).some(k=>k in f&&!f[k].trim())){$('#err').textContent='Preencha os campos antes de salvar.';return}
+ if('taskTitle' in f&&!clear){
+  // The shared task record has a 110-character note field. Use its first line as the title.
+  f.note=[f.taskTitle.trim(),f.note.trim()].filter(Boolean).join('\n');
+  if(f.note.length>110){$('#err').textContent='Encurte a tarefa ou a observação em '+(f.note.length-110)+' caractere(s).';return}
+  delete f.taskTitle;
+ }
+ if(!clear&&editing.id.startsWith('c')&&!('category' in f)){
+  if(!f.note.trim()){$('#err').textContent='Conte como fazer a simpatia.';return}
+  f.item='z|'+f.item.trim();
+  f.note=f.note.trim();
+ }
+ const idea=editing.id.startsWith('c')&&!('category' in f);
+ const changes=idea?readNeeds(editing.id,clear):[];
+ if(!changes)return;
+ const parent=supplyInfo(rows[editing.id]||{}).parent;
+ if(parent&&!clear)f.note=ideaTag(parent)+f.note.trim();
+ if(f.category){
+  if(f.category==='o'&&f.item.length>48)f.item=f.item.trim();
+  else f.item=f.category+'|'+f.item.trim();
+  if(f.item.length>50){$('#err').textContent='Use até 48 caracteres no nome do item.';return}
+  delete f.category;
+ }
  const payload={...editing,...f,clear,adults:+(f.adults||1),kids:+(f.kids||0),done:f.done==='on'};
  const enabled=[...form.elements].filter(el=>!el.disabled);
  seq++;writing=true;$('#err').textContent='';$('#save').textContent='Salvando…';for(const el of enabled)el.disabled=true;
+ // Save the suggestion before its supplies and remove it last on deletion.
+ const writes=clear?[...changes,payload]:[payload,...changes];
+ let saved=0;
  try{
- const data=await request(payload);
- if(data.rows){rows=data.rows;render()}
- if(data.error){
- if(['conflict','duplicate'].includes(data.error)){dlg.close();toast(data.error==='duplicate'?'Esse nome já respondeu. Toque nele na lista ou acrescente uma inicial.':'Alguém acabou de editar. Confira a lista e tente de novo.');return}
- throw Error()}
- if(!data.rows)throw Error();
+ for(const change of writes){
+  if(writes.length>1)$('#save').textContent='Salvando '+(saved+1)+' de '+writes.length+'…';
+  const data=await request(change);
+  if(data.rows){rows=data.rows;render()}
+  if(data.error){
+   if(['conflict','duplicate'].includes(data.error)){
+    dlg.close();
+    toast(data.error==='duplicate'?'Esse nome já respondeu. Toque nele na lista ou acrescente uma inicial.':
+      saved?'Parte foi salva. Outra pessoa editou a lista. Confira os itens na Ceia.':'Alguém acabou de editar. Confira a lista e tente de novo.');
+    return;
+   }
+   throw Error();
+  }
+  if(!data.rows)throw Error();
+  if(change===payload&&!clear)editing.v=rows[payload.id]?.v??payload.v+1;
+  saved++;
+ }
  if(payload.id[0]==='g'&&(editing.v===0||get(slot)===payload.id))set(slot,clear?'':payload.id);
- dlg.close();$('#status').textContent='';render();toast(clear?'Retirado da lista':'Salvo para a turma!');
- }catch{$('#err').textContent='Não consegui confirmar. Confira a conexão e atualize a lista antes de tentar de novo.'}
+ retryPending=false;updatePending=false;dlg.close();$('#status').textContent='';render();toast(clear?'Retirado da lista':'Salvo para a turma!');
+ }catch{updatePending=true;$('#err').textContent=saved?'Só parte das alterações foi confirmada. Confira os itens na Ceia antes de tentar novamente.':'Não foi possível confirmar se a alteração foi salva. Confira a conexão e feche esta janela para verificar a lista.'}
  finally{writing=false;$('#save').textContent='Salvar';for(const el of enabled)el.disabled=false}
 }
 form.onsubmit=e=>{e.preventDefault();save()};
@@ -150,14 +371,22 @@ $('#close').onclick=()=>dlg.close();
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tab!==undefined&&ready){page=+b.dataset.tab;render();window.scrollTo(0,0)}
- if(b.dataset.edit)edit(b.dataset.edit);
- if(b.id==='refresh')load(true);
- if(b.id==='remove'&&confirm('Retirar esta resposta da lista de todo o grupo?'))save(true);
+ if(b.dataset.edit)edit(b.dataset.edit,b.dataset.mode);
+ if(b.id==='refresh')syncList();
+ if(b.id==='remove'){
+  const msg=isIdea(rows[editing.id]||{})?(linkedTo(editing.id).length?'Excluir a sugestão e todos os itens ligados a ela na Ceia, inclusive os que já têm responsável?':'Excluir esta sugestão de simpatia?'):form.elements.taskTitle?'Excluir esta tarefa?':editing.id.startsWith('t')?'Limpar os detalhes e deixar a tarefa em aberto?':'Retirar esta resposta da lista de todo o grupo?';
+  if(confirm(msg))save(true);
+ }
 });
 $('#share').onclick=async()=>{
  try{if(navigator.share)await navigator.share({title:'Nossa virada 2027',text:'Confirme sua presença e escolha o que levar!',url:link});
  else{await navigator.clipboard.writeText(link);toast('Convite copiado! Compartilhe só com a turma.')}}catch(e){if(e.name!=='AbortError')prompt('Copie o convite para a turma',link)}
 };
 window.onhashchange=()=>location.reload();
-load();setInterval(()=>{if(ready&&!document.hidden)load()},45000);
-document.onvisibilitychange=()=>{if(!document.hidden&&ready)load()};
+// Each save returns the latest list. Check other devices only while the page is visible.
+function resumeSync(){if((ready||retryPending)&&!document.hidden)syncList()}
+document.addEventListener('visibilitychange',resumeSync);
+window.addEventListener('online',resumeSync);
+dlg.addEventListener('close',()=>{if(updatePending)syncList()});
+setInterval(resumeSync,10000);
+load();

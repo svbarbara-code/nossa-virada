@@ -26,18 +26,18 @@ function paint(){
  g.addColorStop(0,col);g.addColorStop(.36,col+'46');g.addColorStop(1,col+'00');
  ctx.globalAlpha=alpha;ctx.fillStyle=g;ctx.fillRect(x-size,y-size,2*size,2*size)
  }
- const colors=['#f8b955','#f0bd75','#a4baff','#f8d3ab','#cca3ff'];
+ const colors=['#aaf5ff','#fcfbff','#a4baff','#ffcbf2','#cca3ff'];
  for(let i=0;i<Math.round(w*h/240);i++){
   let x=r()*w,y=r()*h,k=r()**5,co=colors[i%5];dot(x,y,.26+k*.84,co,.15+r()*.66);
   if(k>.84)halo(x,y,4+k*3,co,.19)
  }
  function boom(x,y,size,co,n,strength){
  halo(x,y,size,co,.085*strength);halo(x,y,16,co,.42*strength);
- dot(x,y,1.4,'#fffbea',strength);
+ dot(x,y,1.4,'#ffffff',strength);
  for(let a=0;a<n;a++){
  const theta=(a+r()*.8)*tau/n,dist=size*(.27+r()*.78),dx=Math.cos(theta)*dist,dy=Math.sin(theta)*dist,
  fall=dist*(.17+r()*.36),alpha=(.27+r()*.65)*strength;
- const tone=a%6?co:'#fff3da', thick=.21+r()*.78;
+ const tone=a%6?co:'#f6ffff', thick=.21+r()*.78;
  let step=.013+r()*.012;
  for(let t=.055+r()*.22;t<1;t+=step){
  let u=x+dx*t,v=y+dy*t+fall*t*t;
@@ -50,11 +50,11 @@ function paint(){
  }
  }
  const s=Math.min(h*.71,w);
- boom(.12*w,.195*h,.34*s,'#fdba5b',89,.96);
- boom(.92*w,.23*h,.355*s,'#bdacff',97,.9);
- boom(.68*w,.118*h,.145*s,'#ffd187',57,.73);
+ boom(.12*w,.195*h,.34*s,'#91d5ff',89,.96);
+ boom(.92*w,.23*h,.355*s,'#e2acff',97,.9);
+ boom(.68*w,.118*h,.145*s,'#ffc8ed',57,.73);
  boom(.015*w,.76*h,.21*s,'#aaa6ff',71,.66);
- boom(.98*w,.81*h,.26*s,'#ffc673',63,.85);
+ boom(.98*w,.81*h,.26*s,'#a7fff3',63,.85);
  for(let i=0;i<w*2.7;i++){
  const x=r()*w,y=h-Math.pow(r(),3)*h*.21-3*Math.sin(x/37),co=colors[i%5];
  dot(x,y,r()*.87,co,r()*.92)
