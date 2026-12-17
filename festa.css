@@ -153,3 +153,9 @@ textarea{resize:vertical}
  .need{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px;column-gap:6px}
  .need input:not([type=checkbox]){padding-inline:7px}
 }
+
+.goal{display:block;color:#e6dcff;font:italic 18px/1.35 var(--ser);margin:7px 0 9px}
+.goal strong{display:inline-block;vertical-align:2px;margin-right:4px;color:#13162c;font:600 14px/1.35 var(--ser);background:var(--foil);border-radius:5px;padding:2px 8px}
+.suggestion{align-items:baseline}
+.suggestion .goal{margin-bottom:5px}
+@media(forced-colors:active){.goal strong{color:CanvasText;border:1px solid}}

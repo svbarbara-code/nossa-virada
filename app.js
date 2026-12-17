@@ -19,7 +19,7 @@ const sections={
  d:['Sobremesas',[4,5,6]],
  a:['Bebidas alcoólicas',[12,13,16,14]],
  n:['Bebidas sem álcool',[7,8,9,10,11]],
- m:['Gelo e complementos',[15]],
+ m:['Complementos',[15]],
  p:['Itens para simpatias',[]],
  o:['Outros itens',[]]
 };
@@ -45,7 +45,7 @@ function linkedTo(id){
 }
 function supplyRow([id,v]){
  const {parent,quantity}=supplyInfo(v);
- const title=parent&&rows[parent]?.item?.slice(2);
+ const title=parent&&ideaDetails(rows[parent]).title;
  return row(id,extraItem(v.item).label,[quantity,title].filter(Boolean).join(' · '),v.name);
 }
 function needsEditor(id){
@@ -101,15 +101,42 @@ function supplies(){
    '<p class="supplyHint">Ainda não há itens na lista. Adicione só o que a turma combinar de levar.</p>')+
   '<button class="link addSupply" data-edit="c" data-mode="supply">+ Adicionar item para simpatia</button>';
 }
+// The static ideas never become contribution or supply records.
+const groupIdeas=[
+ ['uvas.png','As 12 uvas','Amor e sorte','À meia-noite, coma uma uva para cada mês do ano e faça um pedido a cada uma. Debaixo da mesa, se quiser!'],
+ ['notas.png','Dinheiro no sapato','Prosperidade','Antes da virada, coloque uma nota de dinheiro em cada sapato.']
+];
+const inspirations=[
+ ['viagem.png','Passaporte para 2027','Viagens','Dê uma volta pelo salão com a bolsa na mão e imagine o próximo destino. Vale sonhar com uma viagem da turma!'],
+ ['passo.png','Três pulinhos com o pé direito','Sorte e oportunidades','À meia-noite, dê três pulinhos com o pé direito. A cada pulo, pense em uma oportunidade que gostaria de receber.'],
+ ['porta.png','Portas abertas','Novos caminhos','Na virada, abra a porta do salão para deixar 2026 sair e dar as boas-vindas a 2027.'],
+ ['rolha.png','A rolha da fortuna','Prosperidade','Guarde a rolha do primeiro espumante aberto na virada e faça um pedido para o ano novo.'],
+ ['avanco.png','Só pra frente','Progresso','Ao provar o pernil, pense em algo que você quer ver avançar em 2027. A ideia vem do porco, que fuça para a frente.']
+];
+// Stable codes keep the intention and title together within the 50-character item field.
+const intentions={b:'Boas energias',a:'Amor',c:'Amor e sorte',f:'Felicidade',h:'Harmonia',j:'Amizade',n:'Novos caminhos',p:'Prosperidade',r:'Progresso',s:'Saúde',o:'Sorte e oportunidades',t:'Paz',v:'Viagens'};
+function ideaDetails(v){
+ const raw=v?.item?.slice(2)||'';
+ return raw[1]==='|'&&Object.hasOwn(intentions,raw[0])?{code:raw[0],title:raw.slice(2)}:{code:'b',title:raw};
+}
+function goalLine(goal){
+ return '<span class="goal"><strong>Para atrair</strong> '+esc(goal)+'</span>';
+}
+function ritual([icon,title,goal,description]){
+ return '<article class="ritual"><img alt="" src="'+icon+'"><div><h4>'+esc(title)+'</h4>'+goalLine(goal)+'<p>'+esc(description)+'</p></div></article>';
+}
+function suggestion([id,v]){
+ const {title,code}=ideaDetails(v);
+ return '<button class="row suggestion" data-edit="'+esc(id)+'"><span><b>'+esc(title)+'</b>'+goalLine(intentions[code])+'<small>'+esc(v.note)+'</small></span><i>'+esc(v.name)+' ›</i></button>';
+}
 function simpatias(){
  const ideas=choose('c').filter(([,v])=>isIdea(v));
  return '<h2>Simpatias <em>da virada</em></h2>'+
   '<p>Qual vai ser a nossa simpatia este ano?</p>'+
   '<button class="primary" data-edit="c" data-mode="idea">+ Sugerir uma simpatia</button>'+
-  (ideas.length?section('Sugestões da turma')+ideas.map(([id,v])=>row(id,v.item.slice(2),v.note,v.name)).join(''):'')+
-  section('Ideias que surgiram no grupo')+
-  '<article class="ritual"><img alt="" src="uvas.png"><div><h4>As 12 uvas</h4><p>À meia-noite, coma uma uva para cada mês do ano e faça um pedido a cada uma. Debaixo da mesa, se quiser!</p></div></article>'+
-  '<article class="ritual"><img alt="" src="notas.png"><div><h4>Dinheiro no sapato</h4><p>Para chamar a prosperidade, coloque uma nota em cada sapato antes da virada.</p></div></article>'+
+  (ideas.length?section('Sugestões da turma')+ideas.map(suggestion).join(''):'')+
+  section('Ideias que surgiram no grupo')+groupIdeas.map(ritual).join('')+
+  section('Inspirações para a virada')+inspirations.map(ritual).join('')+
   supplies();
 }
 function contributions(){
@@ -228,12 +255,14 @@ function edit(id,mode){
  let body='<h2>'+esc(title)+'</h2>';
  if(customTask)body+=input('O que precisa ser feito?','taskTitle',v.title,110);
  if(idea){
-  body+=input('Nome da simpatia','item',v.item?.slice(2),48);
+  const details=ideaDetails(v);
+  body+=input('Nome da simpatia','item',details.title,Math.max(46,details.title.length));
+  body+=select('Para atrair','intention',details.code,intentions);
   body+='<label>Como fazer?<textarea rows="3" name="note" maxlength="65" required>'+esc(v.note)+'</textarea></label>';
  }else if(kind==='c'){
   const {code,label}=extraItem(v.item);
   body+=input(supply?'Qual item?':'O que vai levar?','item',label,Math.max(48,label.length));
-  if(linked.parent)body+='<input type="hidden" name="category" value="p"><small>Simpatia · '+esc(rows[linked.parent]?.item?.slice(2)||'Sugestão da turma')+'</small>';
+  if(linked.parent)body+='<input type="hidden" name="category" value="p"><small>Simpatia · '+esc(ideaDetails(rows[linked.parent]).title||'Sugestão da turma')+'</small>';
   else body+=select('Categoria','category',supply?'p':fresh?'':code,{'':'Escolha uma categoria',...categoryLabels});
  }
  body+=memberPicker(idea?'idea':kind,v.name||(supply?unclaimed:'')||((kind==='c'||kind==='i')?rows[get(slot)]?.name:'')||'');
@@ -322,7 +351,10 @@ async function save(clear=false){
  }
  if(!clear&&editing.id.startsWith('c')&&!('category' in f)){
   if(!f.note.trim()){$('#err').textContent='Conte como fazer a simpatia.';return}
-  f.item='z|'+f.item.trim();
+  const title=f.item.trim();
+  if(title.length>46&&f.intention!=='b'){$('#err').textContent='Encurte o nome da simpatia para 46 caracteres para salvar a intenção.';return}
+  f.item='z|'+(f.intention==='b'?'':f.intention+'|')+title;
+  delete f.intention;
   f.note=f.note.trim();
  }
  const idea=editing.id.startsWith('c')&&!('category' in f);
