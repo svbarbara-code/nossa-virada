@@ -44,6 +44,41 @@ function render(){
 }
 const input=(label,k,value,len=40,req=true)=>'<label>'+label+'<input name="'+k+'" maxlength="'+len+'" value="'+esc(value)+'" '+(req?'required':'')+'></label>';
 const select=(label,k,val,options)=>'<label>'+label+'<select name="'+k+'">'+Object.entries(options).map(([key,v])=>'<option value="'+key+'" '+(key===val?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
+function memberPicker(kind,current){
+ const label=kind==='g'?'Seu nome':kind==='t'?'Quem vai ajudar?':'Quem leva?';
+ const roster=new Map();
+ const remember=name=>{
+  if(typeof name!=='string'||!name.trim())return;
+  const key=name.trim().normalize('NFC').toLocaleLowerCase('pt-BR');
+  if(!roster.has(key))roster.set(key,name.trim());
+ };
+ (rows.members||[]).forEach(remember);
+ Object.values(rows).forEach(v=>remember(v.name));
+ remember(current);
+ const list=[...roster.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const choices=list.map(n=>'<option value="'+esc(n)+'"'+(n.localeCompare(current,'pt-BR',{sensitivity:'accent'})===0?' selected':'')+'>'+esc(n)+'</option>').join('');
+ return '<label>'+label+'<select id="member" required><option value="">Escolha um nome</option>'+choices+'<option value=":other:">Outro nome…</option></select></label>'+
+  '<label id="other" hidden>Digite o nome<input name="customName" autocomplete="off" maxlength="40" disabled required></label><small id="existing" hidden></small>';
+}
+function setupMemberPicker(kind,fresh){
+ const picker=$('#member'),extra=$('#other'),other=form.elements.customName;
+ const sync=()=>{
+  other.disabled=extra.hidden=picker.value!==':other:';
+  if(!other.disabled)other.focus();
+  if(kind!=='g'||!fresh)return;
+  const found=choose('g').find(([,v])=>v.name.toLocaleLowerCase('pt-BR')===picker.value.toLocaleLowerCase('pt-BR'));
+  const note=$('#existing');
+  note.hidden=!found;
+  note.textContent=found?'Já existe uma resposta com esse nome. Abra a resposta para editar ou escolha outro nome.':'';
+  $('#save').textContent=found?'Abrir resposta existente':'Salvar';
+  $('#extras').hidden=!!found||form.elements.answer.value==='nao';
+  form.elements.answer.closest('label').hidden=!!found;
+  for(const el of document.querySelectorAll('#extras input'))el.disabled=$('#extras').hidden;
+  editing.existing=found?.[0];
+ };
+ picker.onchange=sync;
+ sync();
+}
 function edit(id){
  const v=rows[id]||{},kind=id[0],i=+id.slice(1),fresh=id.length===1;
  editing={id:fresh?kind+uid():id,v:v.v||0};
@@ -52,7 +87,7 @@ function edit(id){
  if(id==='info')body+='<label>Combinados e horários<textarea rows="4" maxlength="110" name="note" placeholder="Deixe endereço e portaria no privado.">'+esc(v.note)+'</textarea></label>';
  else{
  if(kind==='c')body+=input('O que vai levar?','item',v.item,50);
- body+=input(kind==='t'?'Quem vai ajudar?':kind==='g'?'Seu primeiro nome':'Quem leva?','name',v.name||(kind!=='g'?rows[get(slot)]?.name:'')||'');
+ body+=memberPicker(kind,v.name||(kind!=='g'?rows[get(slot)]?.name:'')||'');
  if(kind==='g'){
  body+=select('Você vem?','answer',v.answer||'sim',{sim:'Vou!',talvez:'Talvez',nao:'Não vou'})+'<div id="extras"><div class="pair"><label>Adultos com você<input type="number" required min="1" max="30" name="adults" value="'+(v.adults??1)+'"></label><label>Crianças<input type="number" min="0" required max="30" name="kids" value="'+(v.kids??0)+'"></label></div><small>Inclua você no total de adultos.</small>'+select('Qual ceia você prefere?','vote',v.vote||'',{'':'Vou decidir depois',pernil:'Pernil com acompanhamentos',poke:'Poke e temaki',ambos:'Tanto faz'})+'</div>';
  }else{
@@ -62,6 +97,7 @@ function edit(id){
  $('#fields').innerHTML=body+'<small>Visível para quem tem o convite. Evite informações pessoais.</small>'+(v.name||v.note?'<button type="button" class="link" id="remove">Retirar da lista</button>':'');
  $('#err').textContent='';$('#save').textContent='Salvar';dlg.showModal();dlg.scrollTop=0;
  if(kind==='g'){const ans=form.elements.answer;ans.onchange=()=>{$('#extras').hidden=ans.value==='nao';for(const el of document.querySelectorAll('#extras input'))el.disabled=$('#extras').hidden};ans.onchange()}
+ if(id!=='info')setupMemberPicker(kind,fresh);
 }
 async function request(data={}){
  const res=await fetch(api,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify({key:invite,...data}),signal:AbortSignal.timeout(25000)});
@@ -87,10 +123,15 @@ async function load(manual=false){
 }
 async function save(clear=false){
  if(writing)return;
+ if(editing.existing&&!clear){const id=editing.existing;dlg.close();edit(id);return}
  const f=Object.fromEntries(new FormData(form));
+ const picker=$('#member');
+ if(picker)f.name=picker.value===':other:'?f.customName:picker.value;
+ delete f.customName;
  if(!clear&&['name','item'].some(k=>k in f&&!f[k].trim())){$('#err').textContent='Preencha os campos antes de salvar.';return}
  const payload={...editing,...f,clear,adults:+(f.adults||1),kids:+(f.kids||0),done:f.done==='on'};
- seq++;writing=true;$('#err').textContent='';$('#save').textContent='Salvando…';for(const el of form.elements)el.disabled=true;
+ const enabled=[...form.elements].filter(el=>!el.disabled);
+ seq++;writing=true;$('#err').textContent='';$('#save').textContent='Salvando…';for(const el of enabled)el.disabled=true;
  try{
  const data=await request(payload);
  if(data.rows){rows=data.rows;render()}
@@ -101,7 +142,7 @@ async function save(clear=false){
  if(payload.id[0]==='g'&&(editing.v===0||get(slot)===payload.id))set(slot,clear?'':payload.id);
  dlg.close();$('#status').textContent='';render();toast(clear?'Retirado da lista':'Salvo para a turma!');
  }catch{$('#err').textContent='Não consegui confirmar. Confira a conexão e atualize a lista antes de tentar de novo.'}
- finally{writing=false;$('#save').textContent='Salvar';for(const el of form.elements)el.disabled=false}
+ finally{writing=false;$('#save').textContent='Salvar';for(const el of enabled)el.disabled=false}
 }
 form.onsubmit=e=>{e.preventDefault();save()};
 dlg.oncancel=e=>{if(writing)e.preventDefault()};

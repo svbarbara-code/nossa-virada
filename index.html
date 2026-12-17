@@ -1,16 +1,19 @@
 <!doctype html><html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fff3dc"><meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#0d1026"><meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Nossa virada • 2027</title><meta name="description" content="Agora é a vez da romã! Confirme a presença, vote na ceia e escolha o que levar.">
-<link rel="icon" href="roma.png"><link rel="stylesheet" href="festa.css"><script defer src="app.js"></script></head>
+<link rel="icon" href="estrela.svg"><link rel="stylesheet" href="festa.css?v=2"><script defer src="noite.js" ></script><script defer src="app.js?v=2"></script></head>
 <body><div class="spread">
-<aside><div class="date">Quinta-feira &nbsp; ✦ &nbsp; 31 de dezembro de 2026</div>
-<h1><span>2027</span><img width="420" height="90" src="titulo.png" alt="Nossa virada"></h1>
-<img class="art" width="480" height="294" src="brinde.png" alt="Duas taças brindam sobre uma mesa com romãs">
-<div class="tag">Agora é a vez da romã!</div></aside>
-<div class="content"><header><button class="home" data-tab="0" aria-label="Voltar ao início"><img src="roma.png" alt="">Réveillon 26/27</button><button id="share" hidden>Compartilhar ↗</button></header>
+<aside>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="date">Quinta-feira &nbsp; ✦ &nbsp; 31 de dezembro de 2026</div>
+<h1><img width="500" height="232" src="virada.png" alt="Nossa virada 2027"></h1>
+<div class="countdown"><div class="tag">Até a meia-noite</div><div id="clock" role="timer" aria-label="Contagem regressiva para 2027 em São Paulo"></div></div>
+<div class="motto">Agora é a vez da romã!</div>
+</aside>
+<div class="content"><header><button class="home" data-tab="0" aria-label="Voltar ao início"><img src="estrela.svg" alt="">Réveillon 26/27</button><button id="share" hidden>Compartilhar ↗</button></header>
 <div id="status" role="status"></div><main id="view" tabindex="-1"><h2>Preparando a mesa…</h2></main><nav hidden></nav>
 <noscript>Ative o JavaScript para participar.</noscript></div></div>
 <dialog id="modal"><form id="form"><button type="button" id="close" aria-label="Fechar">×</button><div id="fields"></div><p id="err" role="alert"></p><button class="primary" id="save">Salvar</button></form></dialog>
