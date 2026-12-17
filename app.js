@@ -198,7 +198,7 @@ function render(){
  if(page===2)html='<h2>Quem leva <em>o quê?</em></h2><p>Toque em um item para informar quem leva ou ajustar a quantidade.</p>'+mainBtn('c','+ Adicionar outro item')+contributions();
  if(page===3)html=taskPage();
  if(page===4)html=simpatias();
- view.innerHTML=html+'<p class="hint">Quem tem o convite pode ver e editar a lista. Use só o primeiro nome. Envie endereços e restrições alimentares no privado.</p>';
+ view.innerHTML=html;
 }
 const input=(label,k,value,len=40,req=true)=>'<label>'+label+'<input name="'+k+'" maxlength="'+len+'" value="'+esc(value)+'" '+(req?'required':'')+'></label>';
 const select=(label,k,val,options)=>'<label>'+label+'<select name="'+k+'">'+Object.entries(options).map(([key,v])=>'<option value="'+key+'" '+(key===val?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
