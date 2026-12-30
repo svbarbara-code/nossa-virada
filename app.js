@@ -15,6 +15,7 @@ function navIcon(index){
 const items=['Pernil','Farofa','Entrada de Catupiry','Batata gratinada','Surpresa de uva','Cheesecake','Torta ou bolo','Coca Zero','Coca Zero','Coca Zero','Mate','Água com gás','Espumante','Espumante','Complementos do Fitzgerald','Gelo','Gin para o Fitzgerald'];
 // Keep the original IDs so rearranging the sections never reassigns a contribution.
 const sections={
+ k:['Poke bar',[]],
  s:['Salgados',[0,1,2,3]],
  d:['Sobremesas',[4,5,6]],
  a:['Bebidas alcoólicas',[12,13,16,14]],
@@ -25,17 +26,31 @@ const sections={
 };
 // Items from the first plan stay in the shared list but are hidden now that the menu is poke.
 const retired=new Set([0,1,2,3,6,7,8,9,11]);
+// Each ingredient: its color on the page, its name, and v (vegan) or p (spicy) from the group's own menu.
 const poke=[
- ['Base','Arroz japonês'],
- ['Proteínas','Salmão, atum, ceviche, cogumelos e edamame'],
- ['Toppings','Avocado, manga, sunomono, cenoura, cebola roxa, tomate cereja e cebolinha'],
- ['Cremosos','Cream cheese e spicy mayo'],
- ['Crocantes','Chips de batata-doce ou mandioca, couve crispy, nori e gergelim'],
- ['Molhos','Ponzu, tarê, spicy mayo e shoyu com gengibre']
+ ['Base',[['#f6f8ff','Arroz japonês','v']]],
+ ['Proteínas',[['#ff9f8f','Salmão'],['#e8637c','Atum'],['#f6dccb','Ceviche'],['#c9a68e','Cogumelos','v'],['#9fdc8f','Edamame','v']]],
+ ['Toppings',[['#c5e58c','Avocado','v'],['#ffc65c','Manga','v'],['#8ed6a5','Sunomono','v'],['#ff9d52','Cenoura','v'],['#c98be0','Cebola roxa','v'],['#f2566f','Tomate cereja','v'],['#6fc98a','Cebolinha','v']]],
+ ['Cremosos',[['#fff6e3','Cream cheese'],['#ff9a76','Spicy mayo','p']]],
+ ['Crocantes',[['#e9a15f','Chips de batata-doce ou mandioca','v'],['#4fae72','Couve crispy','v'],['#4c8f84','Nori','v'],['#f0dfb4','Gergelim','v']]],
+ ['Molhos',[['#f3cf72','Ponzu','v'],['#a8684b','Tarê','v'],['#ff9a76','Spicy mayo','p'],['#b98352','Shoyu com gengibre','v']]]
 ];
+// The game from the video the group chose. The last name drawn wins the money.
+function luckyFriend(){
+ return '<section class="feature game"><img class="featureArt" src="sortudo.svg" alt="" width="260" height="176">'+
+  '<h3>Amigo sortudo</h3><p>Traga um chocolate e uma nota de R$ 10. Participa quem quiser.</p>'+
+  '<ol class="steps">'+['Todos os chocolates e as notas vão para a mesa, e sorteamos um nome por vez.','Saiu o seu nome? Escolha um chocolate e saia do jogo.','O último nome leva todo o dinheiro!'].map(t=>'<li><p>'+t+'</p></li>').join('')+'</ol></section>';
+}
+const marks={v:'<img class="mark" src="folha.svg" alt="vegano">',p:'<img class="mark" src="pimenta.svg" alt="apimentado">'};
 function pokeMenu(){
- return section('Poke bar')+'<p>Cada uma monta o seu bowl do jeito que quiser.</p>'+
-  poke.map(([title,text])=>'<div class="row"><span><b>'+title+'</b><small>'+text+'</small></span></div>').join('');
+ const brought=choose('c').filter(([,v])=>v.item?.startsWith('k|'));
+ return '<section class="feature"><img class="featureArt" src="poke.svg" alt="" width="260" height="176">'+
+  '<h3>'+sections.k[0]+'</h3><p>Cada uma monta o seu bowl do jeito que quiser.</p>'+
+  '<div class="legend"><span>'+marks.v.replace('alt="vegano"','alt=""')+'Vegano</span><span>'+marks.p.replace('alt="apimentado"','alt=""')+'Apimentado</span></div>'+
+  '<ol>'+poke.map(([title,list])=>'<li><h4>'+title+'</h4><ul>'+
+   list.map(([color,name,mark])=>'<li style="--c:'+color+'">'+name+(marks[mark]||'')+'</li>').join('')+'</ul></li>').join('')+'</ol>'+
+  (brought.length?'<div class="brought"><h4>A turma também leva</h4>'+
+   brought.map(([id,v])=>row(id,extraItem(v.item).label,v.note,v.name)).join('')+'</div>':'')+'</section>';
 }
 const categoryLabels=Object.fromEntries(Object.entries(sections).map(([code,[title]])=>[code,title]));
 // The deployed service stores one item label, so preserve the category as a short prefix.
@@ -156,6 +171,7 @@ function simpatias(){
 function contributions(){
  const extra=choose('c').filter(([,v])=>!isIdea(v)).map(([id,v])=>({id,...v,...extraItem(v.item)}));
  return Object.entries(sections).map(([code,[title,indices]])=>{
+  if(code==='k')return ''; // Shown with the poke menu.
   if(code==='p')return supplies();
   const group=indices.filter(i=>!retired.has(i)).map(i=>{
    const id='i'+i,v=rows[id]||{};
@@ -213,7 +229,7 @@ function render(){
  const info=rows.info?.note;
  const notice=info?place(info):'';
  let html='';
- if(page===0)html='<h2>Vamos virar o ano <em>juntas?</em></h2><p>O salão do prédio já está reservado. Crianças, amigos e agregados são bem-vindos! O jantar é poke, e cada uma leva o que for beber.</p><p>Para a brincadeira da virada, traga um chocolate e uma nota de R$ 10. Participa quem quiser.</p>'+notice+button+stats+'<button class="row" data-tab="2">Escolher o que levar <i>Ceia ›</i></button><button class="row" data-tab="3">Dar uma mão na festa <i>Tarefas ›</i></button>';
+ if(page===0)html='<h2>Vamos virar o ano <em>juntas?</em></h2><p>O salão do prédio já está reservado. Crianças, amigos e agregados são bem-vindos! O jantar é poke, e cada uma leva o que for beber.</p>'+notice+button+stats+luckyFriend()+'<button class="row" data-tab="2">Escolher o que levar <i>Ceia ›</i></button><button class="row" data-tab="3">Dar uma mão na festa <i>Tarefas ›</i></button>';
  if(page===1)html='<h2>Quem <em>vem?</em></h2><p>Inclua quem vai com você. Se seu nome já estiver na lista, toque nele para atualizar a resposta.</p>'+button+stats+section('Respostas')+(guests.map(([k,v])=>row(k,v.name,v.answer==='nao'?'':v.adults+' adulto(s) · '+v.kids+' criança(s)',{sim:'Vai',nao:'Não vai',talvez:'Talvez'}[v.answer])).join('')||'<p>Ainda não recebemos respostas.</p>');
  if(page===2)html='<h2>Quem leva <em>o quê?</em></h2><p>Toque em um item para informar quem leva ou ajustar a quantidade.</p>'+mainBtn('c','+ Adicionar outro item')+pokeMenu()+contributions();
  if(page===3)html=taskPage();
