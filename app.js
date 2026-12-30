@@ -207,8 +207,10 @@ function taskPage(){
 // The address stays in the shared list, behind the invitation. Its first line is what the map searches for.
 function place(note){
  const [address,...rest]=note.split('\n');
- return '<div class="callout"><b>'+esc(address)+'</b>'+(rest.length?'<small>'+esc(rest.join('\n'))+'</small>':'')+
-  '<a class="link" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(address)+'">Abrir no Google Maps ↗</a></div>';
+ const [street,area]=address.split(/, (?=\D)(.*)/s);
+ const details=[area,...rest].filter(Boolean).map(line=>'<small>'+esc(line)+'</small>').join('');
+ return '<div class="place"><img src="pino.svg" alt="" width="64" height="80"><div><b>'+esc(street)+'</b>'+details+'</div>'+
+  '<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(address)+'">Abrir no Google Maps</a></div>';
 }
 let seq=0,rows={},page=0,ready=false,busy=false,writing=false,editing=null,timer;
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');

@@ -75,10 +75,6 @@ p{margin:10px 0}
 .row b{font-weight:600}
 .row small,.hint,small{display:block;color:#c5bfd8;font-size:15px;font-weight:400;line-height:1.4;margin-top:4px}
 .row i{color:var(--accent);font-style:normal;font-size:15px;max-width:40%;text-align:right;flex-shrink:0}
-.callout{padding:17px 20px;background:#2a2543;border-radius:3px;margin:20px 0;white-space:pre-line}
-.callout button{padding:0}
-.callout b{font-weight:600}
-.callout a{display:inline-block;padding:10px 0 0}
 dialog{color:var(--text);padding:24px 26px 30px;width:min(92%,465px);border:1px solid #d6dcff65;border-radius:20px;max-height:90dvh;background:var(--paper)}
 dialog::backdrop{background:#020417c4}
 dialog h2{margin:10px 33px 20px 0;font-size:34px}
@@ -193,3 +189,13 @@ textarea{resize:vertical}
 .steps li p{margin:3px 0 0;line-height:1.45}
 .game{margin-bottom:22px}
 @media(max-width:359px){.feature{padding-inline:15px}.feature ol>li{grid-template-columns:28px minmax(0,1fr)}}
+
+.place{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;margin:22px 0;padding:18px 22px;border:1px solid transparent;border-radius:24px;background:linear-gradient(170deg,#262a55,#161936 80%) padding-box,var(--foil) border-box}
+.place img{flex:none;width:46px;height:auto}
+.place div{flex:1 1 0;min-width:0}
+.place b{display:block;font:normal 25px/1.2 var(--ser);letter-spacing:-.02em}
+.place small{font-size:16px;color:#dde1f2;margin-top:3px}
+.place a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 20px;border-radius:24px;color:var(--accent);font-size:16px;font-weight:600;text-decoration:none;background:#0d102a8c;box-shadow:0 0 0 1px #cde7ff80 inset}
+.place a:hover{background:#cde7ff1f}
+.place a:focus-visible{outline:3px solid #a6ffec;outline-offset:2px}
+@media(max-width:560px){.place{padding:18px}.place a{flex-basis:100%}}
