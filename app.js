@@ -31,7 +31,7 @@ const poke=[
  ['Base',[['Arroz japonês','v']]],
  ['Proteínas',[['Salmão'],['Atum'],['Ceviche'],['Cogumelos','v'],['Edamame','v']]],
  ['Toppings',[['Avocado','v'],['Manga','v'],['Sunomono','v'],['Cenoura','v'],['Cebola roxa','v'],['Tomate cereja','v'],['Cebolinha','v']]],
- ['Cremosos',[['Cream cheese'],['Spicy mayo','p']]],
+ ['Cremosos',[['Cream cheese']]],
  ['Crocantes',[['Chips de batata-doce ou mandioca','v'],['Couve crispy','v'],['Nori','v'],['Gergelim','v']]],
  ['Molhos',[['Ponzu','v'],['Tarê','v'],['Spicy mayo','p'],['Shoyu com gengibre','v']]]
 ];
