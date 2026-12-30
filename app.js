@@ -15,7 +15,7 @@ function navIcon(index){
 const items=['Pernil','Farofa','Entrada de Catupiry','Batata gratinada','Surpresa de uva','Cheesecake','Torta ou bolo','Coca Zero','Coca Zero','Coca Zero','Mate','Água com gás','Espumante','Espumante','Complementos do Fitzgerald','Gelo','Gin para o Fitzgerald'];
 // Keep the original IDs so rearranging the sections never reassigns a contribution.
 const sections={
- k:['Poke bar',[]],
+ k:['Proteínas do poke',[]],
  s:['Salgados',[0,1,2,3]],
  d:['Sobremesas',[4,5,6]],
  a:['Bebidas alcoólicas',[12,13,16,14]],
@@ -26,14 +26,14 @@ const sections={
 };
 // Items from the first plan stay in the shared list but are hidden now that the menu is poke.
 const retired=new Set([0,1,2,3,6,7,8,9,11]);
-// Each ingredient: its color on the page, its name, and v (vegan) or p (spicy) from the group's own menu.
+// Each ingredient, with v (vegan) or p (spicy) from the group's own menu.
 const poke=[
- ['Base',[['#f6f8ff','Arroz japonês','v']]],
- ['Proteínas',[['#ff9f8f','Salmão'],['#e8637c','Atum'],['#f6dccb','Ceviche'],['#c9a68e','Cogumelos','v'],['#9fdc8f','Edamame','v']]],
- ['Toppings',[['#c5e58c','Avocado','v'],['#ffc65c','Manga','v'],['#8ed6a5','Sunomono','v'],['#ff9d52','Cenoura','v'],['#c98be0','Cebola roxa','v'],['#f2566f','Tomate cereja','v'],['#6fc98a','Cebolinha','v']]],
- ['Cremosos',[['#fff6e3','Cream cheese'],['#ff9a76','Spicy mayo','p']]],
- ['Crocantes',[['#e9a15f','Chips de batata-doce ou mandioca','v'],['#4fae72','Couve crispy','v'],['#4c8f84','Nori','v'],['#f0dfb4','Gergelim','v']]],
- ['Molhos',[['#f3cf72','Ponzu','v'],['#a8684b','Tarê','v'],['#ff9a76','Spicy mayo','p'],['#b98352','Shoyu com gengibre','v']]]
+ ['Base',[['Arroz japonês','v']]],
+ ['Proteínas',[['Salmão'],['Atum'],['Ceviche'],['Cogumelos','v'],['Edamame','v']]],
+ ['Toppings',[['Avocado','v'],['Manga','v'],['Sunomono','v'],['Cenoura','v'],['Cebola roxa','v'],['Tomate cereja','v'],['Cebolinha','v']]],
+ ['Cremosos',[['Cream cheese'],['Spicy mayo','p']]],
+ ['Crocantes',[['Chips de batata-doce ou mandioca','v'],['Couve crispy','v'],['Nori','v'],['Gergelim','v']]],
+ ['Molhos',[['Ponzu','v'],['Tarê','v'],['Spicy mayo','p'],['Shoyu com gengibre','v']]]
 ];
 // The game from the video the group chose. The last name drawn wins the money.
 function luckyFriend(){
@@ -43,14 +43,16 @@ function luckyFriend(){
 }
 const marks={v:'<img class="mark" src="folha.svg" alt="vegano">',p:'<img class="mark" src="pimenta.svg" alt="apimentado">'};
 function pokeMenu(){
- const brought=choose('c').filter(([,v])=>v.item?.startsWith('k|'));
+ // Proteins someone brings sit with the others, and stay tappable so the owner can edit them.
+ const brought=choose('c').filter(([,v])=>v.item?.startsWith('k|')).map(([id,v])=>{
+  const {label}=extraItem(v.item);
+  return '<li class="own"><button data-edit="'+esc(id)+'">'+esc(label)+(/vegan/i.test(label)?marks.v:'')+'<i>'+esc([v.note,v.name].filter(Boolean).join(' · '))+' ›</i></button></li>';
+ }).join('');
  return '<section class="feature"><img class="featureArt" src="poke.svg" alt="" width="260" height="176">'+
-  '<h3>'+sections.k[0]+'</h3><p>Cada uma monta o seu bowl do jeito que quiser.</p>'+
+  '<h3>Poke bar</h3><p>Cada uma monta o seu bowl do jeito que quiser.</p>'+
   '<div class="legend"><span>'+marks.v.replace('alt="vegano"','alt=""')+'Vegano</span><span>'+marks.p.replace('alt="apimentado"','alt=""')+'Apimentado</span></div>'+
   '<ol>'+poke.map(([title,list])=>'<li><h4>'+title+'</h4><ul>'+
-   list.map(([color,name,mark])=>'<li style="--c:'+color+'">'+name+(marks[mark]||'')+'</li>').join('')+'</ul></li>').join('')+'</ol>'+
-  (brought.length?'<div class="brought"><h4>A turma também leva</h4>'+
-   brought.map(([id,v])=>row(id,extraItem(v.item).label,v.note,v.name)).join('')+'</div>':'')+'</section>';
+   list.map(([name,mark])=>'<li>'+name+(marks[mark]||'')+'</li>').join('')+(title==='Proteínas'?brought:'')+'</ul></li>').join('')+'</ol></section>';
 }
 const categoryLabels=Object.fromEntries(Object.entries(sections).map(([code,[title]])=>[code,title]));
 // The deployed service stores one item label, so preserve the category as a short prefix.
@@ -171,7 +173,7 @@ function simpatias(){
 function contributions(){
  const extra=choose('c').filter(([,v])=>!isIdea(v)).map(([id,v])=>({id,...v,...extraItem(v.item)}));
  return Object.entries(sections).map(([code,[title,indices]])=>{
-  if(code==='k')return ''; // Shown with the poke menu.
+  if(code==='k')return ''; // Shown inside the poke menu.
   if(code==='p')return supplies();
   const group=indices.filter(i=>!retired.has(i)).map(i=>{
    const id='i'+i,v=rows[id]||{};
