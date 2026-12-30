@@ -106,7 +106,7 @@ nav button{font-size:13px}
 }
 
 .primary:before,.primary:after{content:'✦';margin:0 10px;font-size:12px}
-.row:hover{background:#f4d5fb06}
+button.row:hover{background:#f4d5fb06}
 .stats b,.section,.home{color:var(--accent)}
 .section:before{content:'';display:inline-block;width:14px;height:17px;vertical-align:.02em;margin-right:9px;background:var(--foil);clip-path:polygon(50% 0,60% 38%,100% 50%,60% 62%,50% 100%,40% 62%,0 50%,40% 38%)}
 header{gap:4px}
