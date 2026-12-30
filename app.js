@@ -23,6 +23,20 @@ const sections={
  p:['Itens para simpatias',[]],
  o:['Outros itens',[]]
 };
+// Items from the first plan stay in the shared list but are hidden now that the menu is poke.
+const retired=new Set([0,1,2,3,6,7,8,9,11]);
+const poke=[
+ ['Base','Arroz japonês'],
+ ['Proteínas','Salmão, atum, ceviche, cogumelos e edamame'],
+ ['Toppings','Avocado, manga, sunomono, cenoura, cebola roxa, tomate cereja e cebolinha'],
+ ['Cremosos','Cream cheese e spicy mayo'],
+ ['Crocantes','Chips de batata-doce ou mandioca, couve crispy, nori e gergelim'],
+ ['Molhos','Ponzu, tarê, spicy mayo e shoyu com gengibre']
+];
+function pokeMenu(){
+ return section('Poke bar')+'<p>Cada uma monta o seu bowl do jeito que quiser.</p>'+
+  poke.map(([title,text])=>'<div class="row"><span><b>'+title+'</b><small>'+text+'</small></span></div>').join('');
+}
 const categoryLabels=Object.fromEntries(Object.entries(sections).map(([code,[title]])=>[code,title]));
 // The deployed service stores one item label, so preserve the category as a short prefix.
 function extraItem(value=''){
@@ -111,7 +125,7 @@ const inspirations=[
  ['passo.png','Três pulinhos com o pé direito','Sorte e oportunidades','À meia-noite, dê três pulinhos com o pé direito. A cada pulo, pense em uma oportunidade que gostaria de receber.'],
  ['porta.png','Portas abertas','Novos caminhos','Na virada, abra a porta do salão para deixar 2026 sair e dar as boas-vindas a 2027.'],
  ['rolha.png','A rolha da fortuna','Prosperidade','Guarde a rolha do primeiro espumante aberto na virada e faça um pedido para o ano novo.'],
- ['avanco.png','Só pra frente','Progresso','Ao provar o pernil, pense em algo que você quer ver avançar em 2027. A ideia vem do porco, que fuça para a frente.']
+ ['avanco.png','Colherada de lentilha','Prosperidade','Na virada, coma uma colherada de lentilha e pense em algo que você quer ver crescer em 2027.']
 ];
 // Stable codes keep the intention and title together within the 50-character item field.
 const intentions={b:'Boas energias',a:'Amor',c:'Amor e sorte',f:'Felicidade',h:'Harmonia',j:'Amizade',n:'Novos caminhos',p:'Prosperidade',r:'Progresso',s:'Saúde',o:'Sorte e oportunidades',t:'Paz',v:'Viagens'};
@@ -143,7 +157,7 @@ function contributions(){
  const extra=choose('c').filter(([,v])=>!isIdea(v)).map(([id,v])=>({id,...v,...extraItem(v.item)}));
  return Object.entries(sections).map(([code,[title,indices]])=>{
   if(code==='p')return supplies();
-  const group=indices.map(i=>{
+  const group=indices.filter(i=>!retired.has(i)).map(i=>{
    const id='i'+i,v=rows[id]||{};
    const desc=[i===14?'Xarope, limão siciliano e Angostura':'',v.note].filter(Boolean).join(' · ');
    return row(id,items[i],desc,v.name||'Falta quem leva');
@@ -193,9 +207,9 @@ function render(){
  const info=rows.info?.note;
  const notice=info?'<div class="callout">'+esc(info)+'</div>':'';
  let html='';
- if(page===0)html='<h2>Vamos virar o ano <em>juntas?</em></h2><p>O salão do prédio já está reservado. Crianças, amigos e agregados são bem-vindos! Cada uma leva uma coisa.</p>'+notice+button+stats+'<button class="row" data-tab="2">Escolher o que levar <i>Ceia ›</i></button><button class="row" data-tab="3">Dar uma mão na festa <i>Tarefas ›</i></button>';
+ if(page===0)html='<h2>Vamos virar o ano <em>juntas?</em></h2><p>O salão do prédio já está reservado. Crianças, amigos e agregados são bem-vindos! O jantar é poke, e cada uma leva o que for beber.</p><p>Para a brincadeira da virada, traga um chocolate e uma nota de R$ 10. Participa quem quiser.</p>'+notice+button+stats+'<button class="row" data-tab="2">Escolher o que levar <i>Ceia ›</i></button><button class="row" data-tab="3">Dar uma mão na festa <i>Tarefas ›</i></button>';
  if(page===1)html='<h2>Quem <em>vem?</em></h2><p>Inclua quem vai com você. Se seu nome já estiver na lista, toque nele para atualizar a resposta.</p>'+button+stats+section('Respostas')+(guests.map(([k,v])=>row(k,v.name,v.answer==='nao'?'':v.adults+' adulto(s) · '+v.kids+' criança(s)',{sim:'Vai',nao:'Não vai',talvez:'Talvez'}[v.answer])).join('')||'<p>Ainda não recebemos respostas.</p>');
- if(page===2)html='<h2>Quem leva <em>o quê?</em></h2><p>Toque em um item para informar quem leva ou ajustar a quantidade.</p>'+mainBtn('c','+ Adicionar outro item')+contributions();
+ if(page===2)html='<h2>Quem leva <em>o quê?</em></h2><p>Toque em um item para informar quem leva ou ajustar a quantidade.</p>'+mainBtn('c','+ Adicionar outro item')+pokeMenu()+contributions();
  if(page===3)html=taskPage();
  if(page===4)html=simpatias();
  view.innerHTML=html;
