@@ -77,6 +77,8 @@ p{margin:10px 0}
 .row i{color:var(--accent);font-style:normal;font-size:15px;max-width:40%;text-align:right;flex-shrink:0}
 .callout{padding:17px 20px;background:#2a2543;border-radius:3px;margin:20px 0;white-space:pre-line}
 .callout button{padding:0}
+.callout b{font-weight:600}
+.callout a{display:inline-block;padding:10px 0 0}
 dialog{color:var(--text);padding:24px 26px 30px;width:min(92%,465px);border:1px solid #d6dcff65;border-radius:20px;max-height:90dvh;background:var(--paper)}
 dialog::backdrop{background:#020417c4}
 dialog h2{margin:10px 33px 20px 0;font-size:34px}

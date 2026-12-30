@@ -188,6 +188,12 @@ function taskPage(){
   section(done+' de '+all.length+' tarefas concluídas')+
   all.map(t=>row(t.id,(t.done?'✓ ':'')+t.title,t.note,t.name||(t.done?'Concluída':'Eu ajudo'))).join('');
 }
+// The address stays in the shared list, behind the invitation. Its first line is what the map searches for.
+function place(note){
+ const [address,...rest]=note.split('\n');
+ return '<div class="callout"><b>'+esc(address)+'</b>'+(rest.length?'<small>'+esc(rest.join('\n'))+'</small>':'')+
+  '<a class="link" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(address)+'">Abrir no Google Maps ↗</a></div>';
+}
 let seq=0,rows={},page=0,ready=false,busy=false,writing=false,editing=null,timer;
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
 function toast(msg){clearTimeout(timer);$('#toast').textContent=msg;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,3400)}
@@ -205,7 +211,7 @@ function render(){
  let button=mainBtn(me?mine:'g',me?'Editar minha resposta':'Confirmar presença');
  let stats='<div class="stats"><div><b>'+sum('adults')+'</b>Adultos</div><div><b>'+sum('kids')+'</b>Crianças</div><div><b>'+(sum('adults')+sum('kids'))+'</b>Confirmados</div></div>';
  const info=rows.info?.note;
- const notice=info?'<div class="callout">'+esc(info)+'</div>':'';
+ const notice=info?place(info):'';
  let html='';
  if(page===0)html='<h2>Vamos virar o ano <em>juntas?</em></h2><p>O salão do prédio já está reservado. Crianças, amigos e agregados são bem-vindos! O jantar é poke, e cada uma leva o que for beber.</p><p>Para a brincadeira da virada, traga um chocolate e uma nota de R$ 10. Participa quem quiser.</p>'+notice+button+stats+'<button class="row" data-tab="2">Escolher o que levar <i>Ceia ›</i></button><button class="row" data-tab="3">Dar uma mão na festa <i>Tarefas ›</i></button>';
  if(page===1)html='<h2>Quem <em>vem?</em></h2><p>Inclua quem vai com você. Se seu nome já estiver na lista, toque nele para atualizar a resposta.</p>'+button+stats+section('Respostas')+(guests.map(([k,v])=>row(k,v.name,v.answer==='nao'?'':v.adults+' adulto(s) · '+v.kids+' criança(s)',{sim:'Vai',nao:'Não vai',talvez:'Talvez'}[v.answer])).join('')||'<p>Ainda não recebemos respostas.</p>');
